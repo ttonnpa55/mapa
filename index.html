@@ -1,0 +1,27 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Dónde está</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>html,body{height:100%;margin:0;font:18px system-ui}body{display:flex;flex-direction:column}
+#e{padding:14px;background:#0B6E4F;color:#fff}#m{flex:1}</style>
+<div id="e">Buscando ubicación…</div><div id="m"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const BASE="https://miubicacion-48eb1-default-rtdb.firebaseio.com";
+const id=location.hash.slice(1), e=document.getElementById('e');
+const m=L.map('m').setView([-33.45,-70.66],11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);
+let punto;
+async function ver(){
+  try{
+    const r=await fetch(`${BASE}/ubicaciones/${id}.json`,{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    if(!d){e.textContent='No hay ubicación: aún no llega o se dejó de compartir.';if(punto){punto.remove();punto=null}return}
+    const p=[d.lat,d.lng], min=Math.round((Date.now()-d.t)/60000);
+    if(punto) punto.setLatLng(p); else {punto=L.circleMarker(p,{radius:10,color:'#A32020',fillOpacity:.8}).addTo(m);m.setView(p,16)}
+    m.panTo(p);
+    e.textContent=`Actualizado hace ${min} min (precisión ${Math.round(d.acc)} m)`;
+  }catch{e.textContent='Sin conexión. Reintentando…'}
+}
+if(id){ver();setInterval(ver,10000)} else e.textContent='Enlace incompleto.';
+</script></html>
